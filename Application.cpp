@@ -5,6 +5,8 @@
 #include "ModuleResources.h"
 #include "ModuleShaderDescriptors.h"
 #include "ModuleSampler.h"
+#include "ModuleCamera.h"
+#include "ModuleRender.h"
 
 
 Application::Application(int argc, wchar_t** argv, void* hWnd)
@@ -14,7 +16,10 @@ Application::Application(int argc, wchar_t** argv, void* hWnd)
     resources = addModule<ModuleResources>();
     shaderDescriptors = addModule<ModuleShaderDescriptors>();
     sampler = addModule<ModuleSampler>();
-    //s
+	camera = addModule<ModuleCamera>();
+    render = addModule<ModuleRender>();
+
+    
 }
 
 Application::~Application()
