@@ -7,6 +7,8 @@
 #include "ModuleSampler.h"
 #include "ModuleCamera.h"
 #include "ModuleRender.h"
+#include "ModuleEditor.h"
+#include "Timer.h"
 
 
 Application::Application(int argc, wchar_t** argv, void* hWnd)
@@ -18,6 +20,8 @@ Application::Application(int argc, wchar_t** argv, void* hWnd)
     sampler = addModule<ModuleSampler>();
 	camera = addModule<ModuleCamera>();
     render = addModule<ModuleRender>();
+    editor = addModule<ModuleEditor>();
+
 
     
 }
@@ -34,10 +38,16 @@ Application::~Application()
  
 bool Application::init()
 {
-	bool ret = true;
+    Timer initTimer;
+    initTimer.start();
+    
+    bool ret = true;
 
 	for(auto it = modules.begin(); it != modules.end() && ret; ++it)
 		ret = (*it)->init();
+
+    initTimeMs = initTimer.stop();
+    LOG("Engine init took %.1f ms", initTimeMs);
 
     lastMilis = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
 
