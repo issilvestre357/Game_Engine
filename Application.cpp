@@ -14,7 +14,7 @@ Application::Application(int argc, wchar_t** argv, void* hWnd)
     resources = addModule<ModuleResources>();
     shaderDescriptors = addModule<ModuleShaderDescriptors>();
     sampler = addModule<ModuleSampler>();
-
+    //s
 }
 
 Application::~Application()
