@@ -11,40 +11,36 @@
 #include <algorithm>
 #include <shellapi.h>
 
+
 namespace
 {
-	const char* ENGINE_NAME		= "Pathogen Engine";
-	const char* ENGINE_VERSION	= "v0.1";
-	const char* AUTHOR			= "Ian Silvestre";
-	const char* GITHUB_URL		= "https://github.com/issilvestre357/Game_Engine";
+	const char* ENGINE_NAME = "Pathogen Engine"; 
+	const char* ENGINE_VERSION = "v0.1";
+	const char* AUTHOR = "Ian Silvestre";
+	const char* GITHUB_URL = "https://github.com/issilvestre357/Game_Engine"; 
 }
-
 ModuleEditor::ModuleEditor() = default;
 ModuleEditor::~ModuleEditor() = default;
-
-
 bool ModuleEditor::init()
 {
 	ModuleShaderDescriptors* descriptors = app->getShaderDescriptors();
 	imguiFontDescriptor = descriptors->allocate();
-
-	imgui = std::make_unique<ImGuiPass>(app->getD3D12()->getDevice(), app->getD3D12()->getHWnd(), descriptors->getCPUHandle(imguiFontDescriptor), descriptors->getGPUHandle(imguiFontDescriptor));
-
+	imgui = std::make_unique<ImGuiPass>(app->getD3D12()->getDevice(), app->getD3D12()->getHWnd(),
+		descriptors->getCPUHandle(imguiFontDescriptor),
+		descriptors->getGPUHandle(imguiFontDescriptor));
 	return true;
 }
-
 void ModuleEditor::preRender()
 {
 	imgui->startFrame();
 	updateFpsHistory();
-
 	drawMainMenu();
-	if (showSamplerWindow)	{ drawSamplerWindow(); }
-	if (showConsole)		{ drawConsole(); }
-	if (showConfiguration)	{ drawConfiguration(); }
-	if (showAbout)			{ drawAbout(); }
+	if (showViewerOptions) { drawTextureViewerOptions(); }
+	if (showConsole) { drawConsole(); }
+	if (showConfiguration) { drawConfiguration(); }
+	if (showProperties) { drawProperties(); }
+	if (showAbout) { drawAbout(); }
 }
-
 void ModuleEditor::render()
 {
 	imgui->record(app->getD3D12()->getCommandList());
@@ -54,7 +50,6 @@ bool ModuleEditor::cleanUp()
 {
 	app->getD3D12()->flush();
 	imgui.reset();
-	
 	return true;
 }
 
@@ -62,8 +57,8 @@ void ModuleEditor::updateFpsHistory()
 {
 	std::rotate(fpsHistory.begin(), fpsHistory.begin() + 1, fpsHistory.end());
 	std::rotate(msHistory.begin(), msHistory.begin() + 1, msHistory.end());
-	fpsHistory.back()	= app->getFPS();
-	msHistory.back()	= app->getAvgElapsedMs();
+	fpsHistory.back() = app->getFPS();
+	msHistory.back() = app->getAvgElapsedMs();
 }
 
 void ModuleEditor::drawMainMenu()
@@ -84,15 +79,16 @@ void ModuleEditor::drawMainMenu()
 
 	if (ImGui::BeginMenu("Windows"))
 	{
-		ImGui::MenuItem("Sampler", nullptr, &showSamplerWindow);
+		ImGui::MenuItem("Texture Viewer Options", nullptr, &showViewerOptions);
 		ImGui::MenuItem("Console", nullptr, &showConsole);
 		ImGui::MenuItem("Configuration", nullptr, &showConfiguration);
+		ImGui::MenuItem("Properties", nullptr, &showProperties);
 		ImGui::EndMenu();
 	}
-	
+
 	if (ImGui::BeginMenu("Help"))
 	{
-		if (ImGui::MenuItem("Open Github page"))
+		if (ImGui::MenuItem("Open GitHub page"))
 		{
 			ShellExecuteA(nullptr, "open", GITHUB_URL, nullptr, nullptr, SW_SHOWNORMAL);
 		}
@@ -100,18 +96,33 @@ void ModuleEditor::drawMainMenu()
 		ImGui::EndMenu();
 	}
 	ImGui::EndMainMenuBar();
-}
 
-void ModuleEditor::drawSamplerWindow()
+}
+void ModuleEditor::drawTextureViewerOptions()
 {
 	ImGui::SetNextWindowPos(ImVec2(20.0f, 40.0f), ImGuiCond_FirstUseEver);
-	ImGui::SetNextWindowSize(ImVec2(330.0f, 80.0f), ImGuiCond_FirstUseEver);
-	if (!ImGui::Begin("Sampler", &showSamplerWindow))
+	ImGui::SetNextWindowSize(ImVec2(330.0f, 140.0f), ImGuiCond_FirstUseEver);
+	
+	if (!ImGui::Begin("Texture Viewer Options", &showViewerOptions))
 	{
 		ImGui::End();
 		return;
 	}
+
+	ImGui::Text("FPS: %.1f (%.2f ms)", app->getFPS(), app->getAvgElapsedMs());
+
 	ModuleRender* render = app->getRender();
+	bool showGrid = render->getShowGrid();
+	if (ImGui::Checkbox("Show grid", &showGrid))
+	{
+		render->setShowGrid(showGrid);
+	}
+	bool showAxis = render->getShowAxis();
+	if (ImGui::Checkbox("Show axis", &showAxis))
+	{
+		render->setShowAxis(showAxis);
+	}
+
 	const char* samplerNames[] =
 	{
 	ModuleSampler::getName(ModuleSampler::Type::LinearWrap),
@@ -148,7 +159,7 @@ void ModuleEditor::drawConsole()
 	}
 	if (ImGui::GetScrollY() >= ImGui::GetScrollMaxY())
 	{
-		ImGui::SetScrollHereY(1.0f); 
+		ImGui::SetScrollHereY(1.0f);
 	}
 	ImGui::EndChild();
 	ImGui::End();
@@ -188,15 +199,35 @@ void ModuleEditor::drawConfiguration()
 	{
 		ModuleCamera* camera = app->getCamera();
 		float fovDegrees = XMConvertToDegrees(camera->getFov());
-		if (ImGui::SliderFloat("FOV", &fovDegrees, 20.0f, 120.0f, "%.0f deg"))
+		
+		if (ImGui::SliderFloat("Horizontal FOV", &fovDegrees, 40.0f, 120.0f, "%.0f deg"))
 		{
 			camera->setFov(XMConvertToRadians(fovDegrees));
 		}
+
+		ImGui::Text("Vertical FOV: %.0f deg (follows the window shape)", XMConvertToDegrees(camera->getVerticalFov()));
+		float nearPlane = camera->getNearPlane();
+		float farPlane = camera->getFarPlane();
+		const bool nearChanged = ImGui::SliderFloat("Near plane", &nearPlane, 0.01f, 5.0f, "%.2f", ImGuiSliderFlags_Logarithmic);
+		const bool farChanged = ImGui::SliderFloat("Far plane", &farPlane, 10.0f, 5000.0f, "%.0f", ImGuiSliderFlags_Logarithmic);
+		if (nearChanged || farChanged)
+		{
+			camera->setPlaneDistances(nearPlane, farPlane);
+		}
 		float speed = camera->getMoveSpeed();
+
 		if (ImGui::SliderFloat("Move speed", &speed, 0.5f, 20.0f))
 		{
 			camera->setMoveSpeed(speed);
 		}
+		float sensitivity = camera->getRotationSpeed();
+
+
+		if (ImGui::SliderFloat("Mouse sensitivity", &sensitivity, 0.001f, 0.01f, "%.3f"))
+		{
+			camera->setRotationSpeed(sensitivity);
+		}
+
 	}
 	if (ImGui::CollapsingHeader("Hardware"))
 	{
@@ -212,15 +243,40 @@ void ModuleEditor::drawConfiguration()
 		ImGui::Text("VRAM: %.0f MB", double(gpu.DedicatedVideoMemory) / (1024.0 * 1024.0));
 	}
 	ImGui::End();
+
+}
+void ModuleEditor::drawProperties()
+{
+	const ImVec2 screen = ImGui::GetMainViewport()->WorkSize;
+	ImGui::SetNextWindowPos(ImVec2(screen.x - 360.0f, 40.0f), ImGuiCond_FirstUseEver);
+	ImGui::SetNextWindowSize(ImVec2(340.0f, 180.0f), ImGuiCond_FirstUseEver);
+	if (!ImGui::Begin("Properties", &showProperties))
+	{
+		ImGui::End();
+		return;
+	}
+
+
+	const Texture& texture = app->getRender()->getTexture();
+	ImGui::Text("Texture: %ls", texture.path.c_str());
+	ImGui::Text("Size: %u x %u", texture.width, texture.height);
+	ImGui::Text("Mip levels: %u", texture.mipLevels);
+	ImGui::Text("DXGI format: %d", int(texture.format));
+	ImGui::Separator();
+	const Vector3& cameraPosition = app->getCamera()->getPosition();
+	ImGui::Text("Camera position: %.2f, %.2f, %.2f", cameraPosition.x, cameraPosition.y, cameraPosition.z);
+	ImGui::Text("Sampler: %s", ModuleSampler::getName(app->getRender()->getSamplerType()));
+	ImGui::End();
 }
 void ModuleEditor::drawAbout()
 {
-	// 15_Editor p.22: name, description, author, libraries, licence
 	if (!ImGui::Begin("About", &showAbout, ImGuiWindowFlags_AlwaysAutoResize))
 	{
 		ImGui::End();
 		return;
 	}
+
+
 	ImGui::Text("%s %s", ENGINE_NAME, ENGINE_VERSION);
 	ImGui::Text("A DirectX 12 quad and texture viewer.");
 	ImGui::Text("Author: %s", AUTHOR);

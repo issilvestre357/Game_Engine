@@ -56,6 +56,12 @@ bool Application::init()
 
 void Application::update()
 {
+    
+    if (updating)
+    {
+        return;
+    }
+    updating = true;
     using namespace std::chrono_literals;
 
     
@@ -82,6 +88,8 @@ void Application::update()
         for (auto it = modules.begin(); it != modules.end(); ++it)
             (*it)->postRender();
     }
+
+    updating = false;
 }
 
 bool Application::cleanUp()

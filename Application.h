@@ -80,6 +80,7 @@ private:
     uint64_t  elapsedMilis = 0;
     double    initTimeMs = 0.0;
     bool      paused = false;
+    bool      updating = false;
 };
 
 extern Application* app;
