@@ -59,7 +59,6 @@ bool ModuleRender::createPipelineState()
 	{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT,
 	D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
 	};
-	// Compiled shaders (3_TheGraphicsPipeline p.44)
 	const std::vector<uint8_t> vertexShader = DX::ReadData(L"QuadVS.cso");
 	const std::vector<uint8_t> pixelShader = DX::ReadData(L"QuadPS.cso");
 	D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc = {};

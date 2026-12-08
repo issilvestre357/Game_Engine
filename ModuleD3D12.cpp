@@ -201,7 +201,6 @@ D3D12_CPU_DESCRIPTOR_HANDLE ModuleD3D12::getDepthStencilDescriptor() const
 }
 void ModuleD3D12::waitForFence(uint64_t value)
 {
-	// 1_Commands p.28-29
 	if (fence->GetCompletedValue() < value)
 	{
 		fence->SetEventOnCompletion(value, fenceEvent);
@@ -210,7 +209,6 @@ void ModuleD3D12::waitForFence(uint64_t value)
 }
 void ModuleD3D12::flush()
 {
-	// 2_ResourceCreation p.25
 	if (!queue || !fence || !fenceEvent)
 	{
 		return;

@@ -177,7 +177,6 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 		Keyboard::ProcessMessage(message, wParam, lParam);
 		if (wParam == VK_F4)
 		{
-			// Let Windows handle Alt+F4 (close). Other Alt keys stay here so Alt doesn't open the window menu.
 			return DefWindowProc(hWnd, message, wParam, lParam);
 		}
 		break;

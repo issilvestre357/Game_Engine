@@ -25,8 +25,6 @@ Application::Application(int argc, wchar_t** argv, void* hWnd)
 	camera = addModule<ModuleCamera>();
     render = addModule<ModuleRender>();
     editor = addModule<ModuleEditor>();
-
-    // Make Sleep accurate to ~1 ms (Windows default is ~15.6 ms) so the FPS cap is precise
     timeBeginPeriod(1);
 }
 
@@ -103,9 +101,8 @@ void Application::waitForFrameLimit(std::chrono::steady_clock::time_point frameS
 {
     using namespace std::chrono;
     const steady_clock::time_point frameEnd = frameStart + duration_cast<steady_clock::duration>(duration<double>(1.0 / double(fpsLimit)));
-
-    // Sleep through most of the remaining time (frees the CPU), then wait out the last millisecond precisely
     const steady_clock::time_point sleepEnd = frameEnd - milliseconds(1);
+   
     if (steady_clock::now() < sleepEnd)
     {
         std::this_thread::sleep_until(sleepEnd);
