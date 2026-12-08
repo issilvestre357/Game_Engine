@@ -101,7 +101,7 @@ void ModuleEditor::drawMainMenu()
 void ModuleEditor::drawTextureViewerOptions()
 {
 	ImGui::SetNextWindowPos(ImVec2(20.0f, 40.0f), ImGuiCond_FirstUseEver);
-	ImGui::SetNextWindowSize(ImVec2(330.0f, 140.0f), ImGuiCond_FirstUseEver);
+	ImGui::SetNextWindowSize(ImVec2(360.0f, 230.0f), ImGuiCond_FirstUseEver);
 	
 	if (!ImGui::Begin("Texture Viewer Options", &showViewerOptions))
 	{
@@ -110,6 +110,29 @@ void ModuleEditor::drawTextureViewerOptions()
 	}
 
 	ImGui::Text("FPS: %.1f (%.2f ms)", app->getFPS(), app->getAvgElapsedMs());
+
+	const int fpsPresets[] = { 30, 60, 90, 120 };
+	ImGui::Text("FPS cap:");
+	for (int preset : fpsPresets)
+	{
+		ImGui::SameLine();
+		char label[8];
+		sprintf_s(label, "%d", preset);
+		if (ImGui::Button(label))
+		{
+			app->setFpsLimit(preset);
+		}
+	}
+	int fpsLimit = app->getFpsLimit();
+	if (ImGui::SliderInt("Max FPS", &fpsLimit, Application::MIN_FPS_LIMIT, Application::MAX_FPS_LIMIT))
+	{
+		app->setFpsLimit(fpsLimit);
+	}
+	if (app->getD3D12()->getVSync())
+	{
+		ImGui::TextDisabled("VSync is on: FPS can't go above the monitor's refresh rate");
+	}
+	ImGui::Separator();
 
 	ModuleRender* render = app->getRender();
 	bool showGrid = render->getShowGrid();
@@ -179,7 +202,7 @@ void ModuleEditor::drawConfiguration()
 	{
 		char title[64];
 		sprintf_s(title, "Framerate %.1f", fpsHistory.back());
-		ImGui::PlotHistogram("##framerate", fpsHistory.data(), int(fpsHistory.size()), 0, title, 0.0f, 200.0f,
+		ImGui::PlotHistogram("##framerate", fpsHistory.data(), int(fpsHistory.size()), 0, title, 0.0f, float(Application::MAX_FPS_LIMIT),
 			ImVec2(310, 100));
 		sprintf_s(title, "Milliseconds %.1f", msHistory.back());
 		ImGui::PlotHistogram("##milliseconds", msHistory.data(), int(msHistory.size()), 0, title, 0.0f, 40.0f,

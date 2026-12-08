@@ -9,6 +9,10 @@
 #include "ModuleRender.h"
 #include "ModuleEditor.h"
 #include "Timer.h"
+#include <thread>
+#include <timeapi.h>
+
+#pragma comment(lib, "winmm.lib")
 
 
 Application::Application(int argc, wchar_t** argv, void* hWnd)
@@ -22,13 +26,14 @@ Application::Application(int argc, wchar_t** argv, void* hWnd)
     render = addModule<ModuleRender>();
     editor = addModule<ModuleEditor>();
 
-
-    
+    // Make Sleep accurate to ~1 ms (Windows default is ~15.6 ms) so the FPS cap is precise
+    timeBeginPeriod(1);
 }
 
 Application::~Application()
 {
     cleanUp();
+    timeEndPeriod(1);
 
 	while(!modules.empty())
     {
@@ -63,6 +68,7 @@ void Application::update()
     }
     updating = true;
     using namespace std::chrono_literals;
+    const std::chrono::steady_clock::time_point frameStart = std::chrono::steady_clock::now();
 
     
     uint64_t currentMilis = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
@@ -89,7 +95,25 @@ void Application::update()
             (*it)->postRender();
     }
 
+    waitForFrameLimit(frameStart);
     updating = false;
+}
+
+void Application::waitForFrameLimit(std::chrono::steady_clock::time_point frameStart) const
+{
+    using namespace std::chrono;
+    const steady_clock::time_point frameEnd = frameStart + duration_cast<steady_clock::duration>(duration<double>(1.0 / double(fpsLimit)));
+
+    // Sleep through most of the remaining time (frees the CPU), then wait out the last millisecond precisely
+    const steady_clock::time_point sleepEnd = frameEnd - milliseconds(1);
+    if (steady_clock::now() < sleepEnd)
+    {
+        std::this_thread::sleep_until(sleepEnd);
+    }
+    while (steady_clock::now() < frameEnd)
+    {
+        std::this_thread::yield();
+    }
 }
 
 bool Application::cleanUp()

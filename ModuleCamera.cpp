@@ -179,6 +179,8 @@ void ModuleCamera::handleArrowKeys(const Keyboard::State& keys, float dt)
 }
 void ModuleCamera::handleOrbit(const Vector2& mouseDelta)
 {
+	// Always orbit the focused object (the quad), even after flying or panning away from it
+	lookAt(focusCenter);
 	const float distance = (position - target).Length();
 	rotate(-mouseDelta.x * rotationSpeed, -mouseDelta.y * rotationSpeed);
 	position = target - front * distance;

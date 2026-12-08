@@ -2,6 +2,7 @@
 
 #include "Globals.h"
 
+#include <algorithm>
 #include <array>
 #include <vector>
 #include <chrono>
@@ -36,6 +37,13 @@ public:
 
 
 
+    static constexpr int        MIN_FPS_LIMIT = 1;
+    static constexpr int        MAX_FPS_LIMIT = 240;
+    static constexpr int        DEFAULT_FPS_LIMIT = 60;
+
+    int                         getFpsLimit() const { return fpsLimit; }
+    void                        setFpsLimit(int limit) { fpsLimit = std::clamp(limit, MIN_FPS_LIMIT, MAX_FPS_LIMIT); }
+
     bool                        isPaused() const { return paused; }
     bool                        setPaused(bool p) { paused = p; return paused; }
 
@@ -59,6 +67,8 @@ private:
         return raw;
     }
 
+    void waitForFrameLimit(std::chrono::steady_clock::time_point frameStart) const;
+
 
     enum { MAX_FPS_TICKS = 30 };
     typedef std::array<uint64_t, MAX_FPS_TICKS> TickList;
@@ -74,13 +84,14 @@ private:
     ModuleEditor*                   editor = nullptr;
 
     uint64_t  lastMilis = 0;
-    TickList  tickList;
-    uint64_t  tickIndex;
+    TickList  tickList = {};
+    uint64_t  tickIndex = 0;
     uint64_t  tickSum = 0;
     uint64_t  elapsedMilis = 0;
     double    initTimeMs = 0.0;
     bool      paused = false;
     bool      updating = false;
+    int       fpsLimit = DEFAULT_FPS_LIMIT;
 };
 
 extern Application* app;
