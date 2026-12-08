@@ -42,13 +42,6 @@ Camera input is ignored while the mouse or keyboard is being used by an editor w
 - Main menu bar with a link to the GitHub page
 - If start-up fails, a message box explains it instead of the app closing silently
 - Alt+F4 closes the window; Alt alone does not open the window menu
-
-## Notes for teachers
-- If the texture has no mipmaps, they are generated with DirectXTex when it loads.
-- The camera keeps its front/up vectors rotated with quaternions and uses a HOR+ field of view: the horizontal FOV stays fixed and the vertical FOV follows the window's aspect ratio, so resizing never stretches the image.
-- Modules, in update order: Input, D3D12, Resources, ShaderDescriptors, Sampler, Camera, Render, Editor.
-- The Release build uses the static runtime (/MT), so it runs without Visual Studio installed.
-
 ## Third-party libraries
 Dear ImGui, ImGuizmo, DirectXTex, DirectXTK, tinygltf, WinPixEventRuntime, debug-draw. Their licences are in the `Licences` folder of the release.
 
